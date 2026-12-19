@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user travel profile and preferences stored under the owner's UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "homeCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "preferredStyle": {
+          "type": "string",
+          "enum": ["Budget", "Standard", "Luxury"]
+        },
+        "foodPreference": {
+          "type": "string",
+          "enum": ["Vegetarian", "Non-Vegetarian", "Both"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "homeCity", "preferredStyle", "foodPreference", "createdAt", "updatedAt"]
+    },
+    "SavedTrip": {
+      "title": "SavedTrip",
+      "description": "A personalized India travel plan owned by a specific authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "startingCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "type": "number"
+        },
+        "travellers": {
+          "type": "number"
+        },
+        "totalBudgetInr": {
+          "type": "number"
+        },
+        "estimatedTotalInr": {
+          "type": "number"
+        },
+        "costPerPersonInr": {
+          "type": "number"
+        },
+        "travelType": {
+          "type": "string",
+          "enum": ["Solo", "Couple", "Family", "Friends"]
+        },
+        "travelStyle": {
+          "type": "string",
+          "enum": ["Budget", "Standard", "Luxury"]
+        },
+        "transportation": {
+          "type": "string",
+          "enum": ["Bus", "Train", "Flight", "Car", "Bike"]
+        },
+        "accommodation": {
+          "type": "string",
+          "enum": ["Hostel", "Budget Hotel", "Standard Hotel", "Luxury Hotel"]
+        },
+        "foodPreference": {
+          "type": "string",
+          "enum": ["Vegetarian", "Non-Vegetarian", "Both"]
+        },
+        "interests": {
+          "type": "array"
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "isBudgetExceeded": {
+          "type": "boolean"
+        },
+        "budgetBreakdown": {
+          "type": "object"
+        },
+        "itineraryDays": {
+          "type": "array"
+        },
+        "stayRecommendations": {
+          "type": "array"
+        },
+        "transportOptions": {
+          "type": "array"
+        },
+        "alternativeDestinations": {
+          "type": "array"
+        },
+        "moneySavingTips": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "startingCity",
+        "destination",
+        "startDate",
+        "days",
+        "travellers",
+        "totalBudgetInr",
+        "estimatedTotalInr",
+        "costPerPersonInr",
+        "travelType",
+        "travelStyle",
+        "transportation",
+        "accommodation",
+        "foodPreference",
+        "interests",
+        "aiSummary",
+        "isBudgetExceeded",
+        "budgetBreakdown",
+        "itineraryDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSignup": {
+      "title": "NewsletterSignup",
+      "description": "Publicly submittable fare alert / destination guide signup entry.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "homeCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and travel preferences keyed by Firebase Auth UID."
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/SavedTrip" },
+      "description": "Saved personalized travel itineraries owned by authenticated users."
+    },
+    "/newsletter_signups/{signupId}": {
+      "schema": { "$ref": "#/entities/NewsletterSignup" },
+      "description": "Travel alerts waitlist/newsletter signups (write-only for clients)."
+    }
+  }
+}

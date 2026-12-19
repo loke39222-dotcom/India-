@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'homeCity',
+          'preferredStyle', 'foodPreference', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'homeCity',
+          'preferredStyle', 'foodPreference', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.homeCity is string && data.homeCity.size() <= 80
+        && data.preferredStyle in ['Budget', 'Standard', 'Luxury']
+        && data.foodPreference in ['Vegetarian', 'Non-Vegetarian', 'Both']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBudgetBreakdown(b) {
+      return b is map
+        && b.keys().hasAll([
+          'transportation', 'accommodation', 'food',
+          'sightseeing', 'localTransport', 'shopping', 'emergency'
+        ])
+        && b.keys().hasOnly([
+          'transportation', 'accommodation', 'food',
+          'sightseeing', 'localTransport', 'shopping', 'emergency'
+        ])
+        && b.transportation is number && b.transportation >= 0 && b.transportation <= 100000000
+        && b.accommodation is number && b.accommodation >= 0 && b.accommodation <= 100000000
+        && b.food is number && b.food >= 0 && b.food <= 100000000
+        && b.sightseeing is number && b.sightseeing >= 0 && b.sightseeing <= 100000000
+        && b.localTransport is number && b.localTransport >= 0 && b.localTransport <= 100000000
+        && b.shopping is number && b.shopping >= 0 && b.shopping <= 100000000
+        && b.emergency is number && b.emergency >= 0 && b.emergency <= 100000000;
+    }
+
+    function isValidSavedTrip(data) {
+      return data.keys().hasAll([
+          'userId', 'title', 'startingCity', 'destination', 'startDate',
+          'days', 'travellers', 'totalBudgetInr', 'estimatedTotalInr', 'costPerPersonInr',
+          'travelType', 'travelStyle', 'transportation', 'accommodation', 'foodPreference',
+          'interests', 'aiSummary', 'isBudgetExceeded', 'budgetBreakdown', 'itineraryDays',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'startingCity', 'destination', 'startDate',
+          'days', 'travellers', 'totalBudgetInr', 'estimatedTotalInr', 'costPerPersonInr',
+          'travelType', 'travelStyle', 'transportation', 'accommodation', 'foodPreference',
+          'interests', 'aiSummary', 'notes', 'isBudgetExceeded', 'budgetBreakdown',
+          'itineraryDays', 'stayRecommendations', 'transportOptions',
+          'alternativeDestinations', 'moneySavingTips', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.startingCity is string && data.startingCity.size() >= 1 && data.startingCity.size() <= 80
+        && data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 80
+        && data.startDate is string && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.days is number && data.days >= 1 && data.days <= 30
+        && data.travellers is number && data.travellers >= 1 && data.travellers <= 25
+        && data.totalBudgetInr is number && data.totalBudgetInr >= 500 && data.totalBudgetInr <= 50000000
+        && data.estimatedTotalInr is number && data.estimatedTotalInr >= 0 && data.estimatedTotalInr <= 100000000
+        && data.costPerPersonInr is number && data.costPerPersonInr >= 0 && data.costPerPersonInr <= 100000000
+        && data.travelType in ['Solo', 'Couple', 'Family', 'Friends']
+        && data.travelStyle in ['Budget', 'Standard', 'Luxury']
+        && data.transportation in ['Bus', 'Train', 'Flight', 'Car', 'Bike']
+        && data.accommodation in ['Hostel', 'Budget Hotel', 'Standard Hotel', 'Luxury Hotel']
+        && data.foodPreference in ['Vegetarian', 'Non-Vegetarian', 'Both']
+        && data.interests is list && data.interests.size() <= 7
+        && (data.interests.size() == 0 || data.interests[0] is string)
+        && data.aiSummary is string && data.aiSummary.size() <= 1200
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.isBudgetExceeded is bool
+        && isValidBudgetBreakdown(data.budgetBreakdown)
+        && data.itineraryDays is list && data.itineraryDays.size() <= 30
+        && (!('stayRecommendations' in data) || (data.stayRecommendations is list && data.stayRecommendations.size() <= 8))
+        && (!('transportOptions' in data) || (data.transportOptions is list && data.transportOptions.size() <= 6))
+        && (!('alternativeDestinations' in data) || (data.alternativeDestinations is list && data.alternativeDestinations.size() <= 6))
+        && (!('moneySavingTips' in data) || (data.moneySavingTips is list && data.moneySavingTips.size() <= 10))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterSignup(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'homeCity', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('homeCity' in data) || (data.homeCity is string && data.homeCity.size() <= 80))
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // PII-isolated private user profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'homeCity', 'preferredStyle', 'foodPreference', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Saved trips strictly owned by authenticated creator
+    match /trips/{tripId} {
+      allow get: if isSignedIn() && isValidId(tripId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(tripId)
+        && isValidSavedTrip(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(tripId)
+        && isValidSavedTrip(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'startingCity', 'destination', 'startDate', 'days', 'travellers',
+          'totalBudgetInr', 'estimatedTotalInr', 'costPerPersonInr',
+          'travelType', 'travelStyle', 'transportation', 'accommodation',
+          'foodPreference', 'interests', 'aiSummary', 'notes', 'isBudgetExceeded',
+          'budgetBreakdown', 'itineraryDays', 'stayRecommendations',
+          'transportOptions', 'alternativeDestinations', 'moneySavingTips', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(tripId) && existing().userId == request.auth.uid;
+    }
+
+    // Write-only travel fare alert / guide signups
+    match /newsletter_signups/{signupId} {
+      allow read: if false;
+      allow create: if isValidId(signupId) && isValidNewsletterSignup(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
